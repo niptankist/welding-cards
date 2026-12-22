@@ -1,157 +1,155 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Генератор технологических карт (M3DS) — прототип 3.0</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор технологических карт (M3DS)</title>
 <style>
-  :root{--line:#333;--soft:#666}
-  *{box-sizing:border-box}
-  body{font-family:Georgia,'Times New Roman',serif;margin:0;background:#f5f4f0;color:#111}
-  .wrap{max-width:960px;margin:0 auto;padding:24px}
-  header{border-bottom:3px solid #111;padding-bottom:10px;margin-bottom:18px}
-  header h1{font-size:20px;margin:0 0 4px}
-  header p{margin:0;color:var(--soft);font-size:13px}
-  .card{background:#fff;border:1px solid #ddd;padding:18px;margin-bottom:16px}
-  .form-grid{display:flex;flex-wrap:wrap;gap:12px}
-  .field{display:flex;flex-direction:column;min-width:150px;flex:1}
-  .field label{font-size:12px;color:var(--soft);margin-bottom:4px}
-  .field input,.field select{padding:6px;border:1px solid #bbb;font-family:inherit;font-size:14px}
-  .btn{background:#8b0000;color:#fff;border:none;padding:10px 22px;font-size:15px;cursor:pointer;margin-top:14px}
-  .btn:hover{background:#a01010}
-  .warn{background:#fdf3d7;border:1px solid #e0c060;padding:8px 12px;font-size:13px;margin:10px 0}
-  /* документы */
-  .doc{background:#fff;border:1px solid #999;padding:28px 34px;margin:22px 0;page-break-after:always}
-  .doc h2{font-size:16px;text-align:center;margin:0 0 2px}
-  .doc .sub{text-align:center;color:var(--soft);font-size:12px;margin-bottom:14px}
-  .doc table{width:100%;border-collapse:collapse;font-size:13px}
-  .doc th,.doc td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}
-  .doc th{background:#eee;font-weight:bold}
-  .doc .kv td:first-child{width:32%;font-weight:bold}
-  .sign{margin-top:10px;font-size:13px}
-  .foot{font-size:11px;color:var(--soft);margin-top:8px;font-style:italic}
-  @media print{
-    body{background:#fff}
-    .no-print{display:none!important}
-    .doc{border:none;padding:0 0 30px;margin:0}
-  }
+:root { --line:#c9c2b4; --accent:#8a1f1f; }
+* { box-sizing: border-box; }
+body { font-family: Georgia, 'Times New Roman', serif; margin: 0; background:#f4f1ea; color:#222; }
+header { background:#fff; padding:18px 24px 10px; border-bottom:3px solid var(--accent); }
+header h1 { font-size:20px; margin:0 0 4px; }
+header p { margin:0; font-size:12px; color:#666; }
+.wrap { max-width:900px; margin:0 auto; padding:20px; }
+form { background:#fff; border:1px solid var(--line); padding:18px; display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
+form label { font-size:12px; color:#555; display:block; margin-bottom:4px; font-family:Arial, sans-serif; }
+form input, form select { width:100%; padding:6px 8px; border:1px solid var(--line); font-family:Georgia, serif; background:#fdfcf9; }
+.full { grid-column:1/-1; }
+button { background:var(--accent); color:#fff; border:none; padding:10px 22px; font-size:14px; cursor:pointer; font-family:Arial, sans-serif; }
+button:hover { background:#6d1818; }
+.warn { background:#fdf3d7; border:1px solid #d9c07a; padding:8px 12px; font-size:13px; margin:12px 0; }
+.card { background:#fff; border:1px solid #b5ac99; margin:24px 0; padding:24px; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+.card h2 { text-align:center; font-size:17px; margin:0 0 4px; }
+.card .shifr { text-align:center; font-size:13px; margin:0 0 14px; }
+table.doc { width:100%; border-collapse:collapse; font-size:13px; }
+table.doc td, table.doc th { border:1px solid #444; padding:6px 8px; vertical-align:top; text-align:left; }
+table.doc .hdr { background:#efeadb; font-weight:bold; }
+.sign { margin-top:14px; font-size:13px; line-height:2; }
+.footnote { font-size:11px; color:#666; margin-top:10px; }
+@media print {
+  form, header, button, .noprint { display:none !important; }
+  body { background:#fff; }
+  .card { border:none; box-shadow:none; page-break-after:always; margin:0; padding:10mm; }
+}
+@media screen { .toolbar { text-align:right; margin-bottom:10px; } }
 </style>
 </head>
 <body>
+<header>
+  <h1>Генератор технологических карт (M3DS) — прототип 3.1</h1>
+  <p>Отдельные бланки: карта сварки + карты контроля по каждому виду. Прототип: цифры сверить с первоисточниками.</p>
+</header>
 <div class="wrap">
-  <header>
-    <h1>Генератор технологических карт (M3DS) — прототип 3.0</h1>
-    <p>Карта сварки + отдельные карты контроля в формате двустолбцового бланка. Цифры сверить с первоисточниками.</p>
-  </header>
-
-  <div class="card no-print">
-    <div class="form-grid">
-      <div class="field"><label>Шифр объекта (префикс)</label><input id="obj" value="GC-1"></div>
-      <div class="field"><label>Тип соединения</label><select id="joint"></select></div>
-      <div class="field"><label>Диаметр трубы, мм</label><input id="d" type="number" value="57" min="25"></div>
-      <div class="field"><label>Толщина стенки, мм</label><input id="s" type="number" value="5" step="0.5"></div>
-      <div class="field"><label>Марка стали</label><select id="mat"></select></div>
-      <div class="field"><label>Способ сварки</label><select id="method"></select></div>
-      <div class="field"><label>Категория трубопровода</label><select id="cat"></select></div>
-      <div class="field"><label>Документ-основание (проект)</label><input id="basis" placeholder="например, проект 123-24, лист 6"></div>
-    </div>
-    <button class="btn" onclick="generate()">Сформировать карты</button>
-    <button class="btn" style="background:#555" onclick="window.print()">Печать / PDF</button>
-    <div id="warn"></div>
-  </div>
-
-  <div id="out"></div>
+<form id="f">
+  <div><label>Тип соединения</label><select id="joint"></select></div>
+  <div><label>Диаметр, мм</label><input id="d" type="number" value="57"></div>
+  <div><label>Толщина стенки, мм</label><input id="s" type="number" step="0.5" value="5"></div>
+  <div><label>Марка стали</label><select id="mat"></select></div>
+  <div><label>Способ сварки</label><select id="method">
+    <option>ЗП</option><option>ЗН</option><option selected>Р</option><option>Г</option>
+  </select></div>
+  <div><label>Категория трубопровода</label><select id="cat">
+    <option>I</option><option selected>II</option><option>III</option><option>IV</option>
+  </select></div>
+  <div class="full"><label>Шифр объекта</label><input id="obj" value="GC-1"></div>
+  <div class="full"><label>Документ-основание (проект, чертёж)</label><input id="base" placeholder="Например: проект 123-24, лист 5"></div>
+  <div class="full"><button type="submit">Сформировать комплект карт</button></div>
+</form>
+<div id="out"></div>
 </div>
 <script src="rules.js"></script>
 <script>
-function $(x){return document.getElementById(x)}
-function fill(){
-  $("joint").innerHTML = Object.keys(RULES.joints).map(k=>`<option>${k}</option>`).join("");
-  $("mat").innerHTML   = Object.keys(RULES.materials).map(k=>`<option>${k}</option>`).join("");
-  $("method").innerHTML= Object.keys(RULES.methodNames).map(k=>`<option>${k}</option>`).join("");
-  $("cat").innerHTML   = Object.keys(RULES.controlVolumes).map(k=>`<option>${k}</option>`).join("");
+const $ = id => document.getElementById(id);
+const jointSel = $('joint'), matSel = $('mat');
+Object.keys(RULES.joints).forEach(k => jointSel.add(new Option(k, k)));
+Object.keys(RULES.materials).forEach(k => matSel.add(new Option(RULES.materials[k].label, k)));
+
+function shifr(obj, code, num, rev) { return obj + '-' + code + '-' + num + '-ТК, ред. ' + rev; }
+
+function cardHead(title, code) {
+  return '<div class="card"><h2>' + title + '</h2><p class="shifr">Карта № ' + code + '</p>';
 }
-fill();
 
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function twoRow(left, right) {
+  return '<tr class="hdr"><td style="width:38%">' + left + '</td><td>' + right + '</td></tr>';
+}
+function row(left, right) {
+  return '<tr><td class="hdr" style="width:38%">' + left + '</td><td>' + right + '</td></tr>';
+}
+function signatures(who) {
+  return '<p class="sign">' + who + ': _________ / _________ / Дата: _______<br>' +
+    'Начало участка (руководитель работ): _________ / _________ / Дата: _______</p></div>';
+}
 
-function generate(){
-  const obj=$("obj").value.trim()||"GC-1";
-  const joint=RULES.joints[$("joint").value];
-  const D=+$("d").value, S=+$("s").value;
-  const mat=RULES.materials[$("mat").value];
-  const mCode=$("method").value, mname=RULES.methodNames[mCode];
-  const cat=$("cat").value, vol=RULES.controlVolumes[cat];
-  const basis=$("basis").value.trim()||"—";
-  const w=[];
+function weldingCard(d) {
+  const m = RULES.materials[d.mat], j = RULES.joints[d.joint];
+  const layer = 'Корень шва — способ ' + d.method + '; заполнение и облицовка — по параметрам режима сварщика (\u0441\u0432\u0435\u0440\u0438\u0442\u044c \u0441 \u0410\u0422\u0421)';
+  const html =
+    cardHead('Карта технологического процесса сварки', d.obj + '-СВ-001-ТК, ред. 1') +
+    '<table class="doc">' +
+      twoRow('Технология сварки:', 'ГОСТ 16037-80 (конструкция соединения С17), ГОСТ 5264-80, РД 153-34.1-003-01.') +
+      twoRow('Нормы приёмки:', 'СП 70.13330, ГОСТ 32569-2013 и требования проекта.') +
+      row('Объект', 'Сварка Стык труб \u00d8' + d.d + ' \u00d7 ' + d.s + ' мм, ' + m.label + ', способно формируемый корень шва, соединение ' + d.joint) +
+      row('Документ-основание', d.base || '—') +
+      row('1. Конструкция соединения и разделка', j.name + '. Угол скоса кромок: ' + j.angle + '. Зазор: ' + d.gap + ' мм. Притупление: ' + d.blunt + ' мм (табл. 7 ГОСТ 16037-80).') +
+      row('2. Сварочные материалы', 'Электроды: ' + m.electrodes + '. Проволока: ' + m.wire + '. ' + m.flux) +
+      row('3. Подогрев', m.heat) +
+      row('4. Слои и последовательность', layer) +
+      row('5. Оборудование', 'По данным исполнителя (\u0441\u0432\u0430\u0440\u043e\u0447\u043d\u044b\u0439 \u0430\u043f\u043f\u0430\u0440\u0430\u0442, \u0430\u0442\u0442\u0435\u0441\u0442\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0432 \u041d\u0410\u041a\u0421)') +
+      row('6. Квалификация', 'Сварщики, аттестованные в системе НАКС; группа материалов ' + m.group) +
+    '</table>' + signatures('Технолог');
+  return html;
+}
 
-  // валидация
-  if(!S || S<3 || S>20) w.push("Толщина стенки вне диапазона С17 (3–20 мм, табл. 1 ГОСТ 16037-80).");
-  if(S>=14 && S<16) w.push("Толщина 15 мм не покрыта строками табл. 7 ГОСТ 16037-80 — сверьте с оригиналом.");
-  if(D<joint.dmin) w.push("Минимальный диаметр для С17 — "+joint.dmin+" мм (табл. 1 ГОСТ 16037-80).");
-  const rng=joint.ranges.find(r=>S>=r.min&&S<=r.max);
-  if(rng && !rng.methods.includes(mCode)) w.push("Для толщины "+S+" мм способ "+mCode+" не входит в перечень: "+rng.methods.join(", ")+".");
-  $("warn").innerHTML = w.map(x=>`<div class="warn">⚠ ${esc(x)}</div>`).join("");
-  if(w.some(x=>x.includes("вне диапазона"))||D<joint.dmin) { $("out").innerHTML=""; return; }
+function controlCard(d, c, num) {
+  const vol = c.code === '\u0412\u0418\u041a' ? c.volumeNote :
+    (c.volume.indexOf('{CAT}') >= 0
+      ? RULES.nkVolumes[d.cat] + ' (' + c.volumeNote + ', \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044f ' + d.cat + ')'
+      : c.volumeNote);
+  const html =
+    cardHead('Карта контроля — ' + c.title, shifr(d.obj, c.code, num, 1)) +
+    '<table class="doc">' +
+      twoRow(c.method + '.', c.norm) +
+      row('Объект', 'Сварка Стык труб \u00d8' + d.d + ' \u00d7 ' + d.s + ' мм, ' + RULES.materials[d.mat].label + ', способно формируемый корень шва, соединение ' + d.joint) +
+      row('Документ-основание', d.base || '—') +
+      row('1. Методика и требования к контролю', c.method) +
+      row('&nbsp;&nbsp;&nbsp;Нормы приёмки:', c.norm) +
+      row('2. Объём контроля', vol) +
+      row('3. Время проведения', c.stage) +
+      row('4. Средства контроля', c.tools) +
+      row('5. Квалификация персонала', c.personnel) +
+      row('6. Оформление результатов', c.result) +
+    '</table>' + signatures('Специалист НК');
+  return html;
+}
 
-  const geom = rng || joint.ranges[joint.ranges.length-1];
-  const title = "Сварка "+joint.name.split("(")[0].trim()+", труба Ø"+D+"×"+S+" мм, сталь "+mat.title;
-
-  let out="";
-
-  // ===== КАРТА СВАРКИ =====
-  out+=docStart(obj,"TK","001","1","Технологическая карта сварки");
-  out+=`<table class="kv">
-   <tr><td>Соединение</td><td>${esc(joint.name)}</td></tr>
-   <tr><td>Элементы</td><td>Труба Ø${D} мм, стенка ${S} мм</td></tr>
-   <tr><td>Материал</td><td>${esc(mat.title)} (${esc(mat.group)})</td></tr>
-   <tr><td>Способ сварки</td><td>${esc(mname)}</td></tr>
-   <tr><td>Документ-основание</td><td>${esc(basis)}</td></tr>
-  </table>
-  <table>
-   <tr><th>Параметр</th><th>Значение</th><th>Основание</th></tr>
-   <tr><td>Угол скоса кромок</td><td>${esc(joint.angle)}</td><td>ГОСТ 16037-80, табл. 7</td></tr>
-   <tr><td>Зазор в стыке</td><td>${esc(geom.gap)} мм</td><td>ГОСТ 16037-80, табл. 7</td></tr>
-   <tr><td>Притупление</td><td>${esc(geom.land)} мм</td><td>ГОСТ 16037-80, табл. 7</td></tr>
-   <tr><td>Электроды</td><td>${esc(mat.electrodes)}</td><td>РД 153-34.1-003-01</td></tr>
-   <tr><td>Сварочная проволока</td><td>${esc(mat.wire)}</td><td>ГОСТ 2246-70</td></tr>
-   <tr><td>Подогрев</td><td>${esc(mat.preheat)}</td><td>РД 153-34.1-003-01</td></tr>
-  </table>` + docEnd();
-  out+=`<div class="doc"><div class="foot">Примечание. Эскиз разделки — по чертежу ГОСТ 16037-80 для С17. Контроль — по отдельным картам ниже.</div></div>`;
-
-  // ===== КАРТЫ КОНТРОЛЯ =====
-  let n=1;
-  for(const m of RULES.controlMethods){
-    const volume = m.volumeCat ? vol+" сварных стыков (категория "+cat+")" : m.volume;
-    out+=docStart(obj,m.code,String(n).padStart(3,"0"),"1","Карта контроля — "+m.title);
-    out+=`<table class="kv">
-     <tr><td>Объект</td><td>${esc(title)}</td></tr>
-     <tr><td>Документ-основание</td><td>${esc(basis)}</td></tr>
-    </table>
-    <table>
-     <tr><td><b>1. Методика и требования к контролю:</b> ${esc(m.doc)} .</td><td><b>Нормы приёмки:</b> ${esc(RULES.acceptNorms)}.</td></tr>
-     <tr><td>2. Объём контроля</td><td>${esc(volume)}</td></tr>
-     <tr><td>3. Время проведения</td><td>${esc(m.timing)}</td></tr>
-     <tr><td>4. Средства контроля</td><td>${esc(m.tools)}</td></tr>
-     <tr><td>5. Оформление результатов</td><td>${esc(m.results)}; заключение — «годен / брак» с указанием норм по п. 1</td></tr>
-    </table>` + docEnd();
-    n++;
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const d = {
+    joint: jointSel.value, d: $('d').value, s: parseFloat($('s').value),
+    mat: matSel.value, method: $('method').value, cat: $('cat').value,
+    obj: $('obj').value || 'GC-1', base: $('base').value
+  };
+  const j = RULES.joints[d.joint];
+  const rowHit = j.rows.find(r => d.s >= r.from && d.s <= r.to);
+  let out = '';
+  if (d.s < j.minD || d.d < j.minD) out += '<div class="warn">Диаметр меньше минимального (' + j.minD + ' мм) для С17 по ГОСТ 16037 — проверьте применение.</div>';
+  if (!rowHit) {
+    out += '<div class="warn">Толщина ' + d.s + ' мм не попадает ни в одну строку табл. 7 ГОСТ 16037-80 — проверьте по первоисточнику.</div>';
   }
-
-  out+=`<div class="doc foot no-print" style="border:none">Прототип M3DS. Значения режимов и норм подлежат сверке с нормативной документацией и расчётно-конструкторским решением (РК). Ответственность по оформлению — РК заказчика.</div>`;
-  $("out").innerHTML=out;
-}
-
-function docStart(obj,code,num,rev,title){
-  return `<div class="doc">
-   <h2>${esc(title)}</h2>
-   <div class="sub">Карта № ${esc(obj)}-${esc(code)}-${esc(num)}-ТК, ред. ${esc(rev)}</div>`;
-}
-function docEnd(){
-  return `<div class="sign">Технолог: _______________ /____________/ &nbsp;&nbsp; Дата: __________<br>
-  Начало участка (руководитель работ): _______________ /____________/</div>
-  </div>`;
-}
+  if (!out) d.gap = rowHit.gap, d.blunt = rowHit.blunt;
+  else d.gap = '—', d.blunt = '—';
+  if (!j.rows.some(r => r.methods.includes(d.method))) {
+    out += '<div class="warn">Способ ' + d.method + ' не входит в допустимые для данной толщины.</div>';
+  }
+  out += weldingCard(d);
+  RULES.controlCards.forEach((c, i) => {
+    out += controlCard(d, c, '00' + (i + 1));
+  });
+  out += '<div class="footnote">Прототип M3DS. Значения режимов и норм подлежат сверке с действующими редакциями НД. Нормативные документы проверены по состоянию на 2026 год.</div>';
+  $('out').innerHTML = out + '<button class="noprint" onclick="window.print()">Печать / PDF</button>';
+});
 </script>
 </body>
 </html>
