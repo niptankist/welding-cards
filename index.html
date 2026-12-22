@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M3DS — Генератор технологических карт</title>
+<script src="rules.js"></script>
+<style>
+  :root { --accent:#2b6cb8; --bg:#f5f7fa; --border:#d8dee6; }
+  * { box-sizing:border-box; }
+  body { font-family:Arial, sans-serif; margin:0; background:var(--bg); color:#222; }
+  header { background:var(--accent); color:#fff; padding:16px 24px; }
+  header h1 { font-size:20px; margin:0; }
+  header p { margin:4px 0 0; opacity:.85; font-size:13px; }
+  main { max-width:900px; margin:0 auto; padding:20px; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:8px; padding:20px; margin-bottom:20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; }
+  label { display:block; font-size:13px; color:#555; margin-bottom:4px; }
+  select, input { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:14px; }
+  button { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:10px 22px; font-size:15px; cursor:pointer; margin-top:16px; }
+  button:hover { filter:brightness(1.1); }
+  .warn { color:#b45309; background:#fff7ed; border:1px solid #fdba74; border-radius:6px; padding:10px 14px; margin:10px 0; font-size:14px; }
+  .err  { color:#b91c1c; background:#fef2f2; border:1px solid #fca5a5; border-radius:6px; padding:10px 14px; margin:10px 0; font-size:14px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#eef2f7; }
+  .src { color:#666; font-size:12px; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  .stamp { margin-top:16px; font-size:13px; color:#333; line-height:1.8; }
+  @media print {
+    body { background:#fff; }
+    .card.noprint, header { display:none; }
+    .card { border:none; padding:10px 0; }
+    button { display:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Генератор технологических карт — прототип</h1>
+  <p>ТК сварки и карты контроля по нормативным документам. Версия 0.1: соединение С17, ГОСТ 16037-80</p>
+</header>
+<main>
+
+  <div class="card noprint">
+    <h2>Входные данные</h2>
+    <div class="grid">
+      <div>
+        <label>Тип соединения</label>
+        <select id="joint">
+          <option value="C17">С17 — стык со скосом двух кромок (ГОСТ 16037-80)</option>
+        </select>
+      </div>
+      <div>
+        <label>Наружный диаметр трубы D, мм</label>
+        <input type="number" id="diam" value="57" min="14" max="1420">
+      </div>
+      <div>
+        <label>Толщина стенки s, мм</label>
+        <input type="number" id="thick" value="5" min="2" max="40" step="0.5">
+      </div>
+      <div>
+        <label>Марка стали</label>
+        <select id="mat">
+          <option value="st20">Сталь 20 / Ст3</option>
+          <option value="09g2s">09Г2С (С345)</option>
+        </select>
+      </div>
+      <div>
+        <label>Способ сварки</label>
+        <select id="method">
+          <option value="ЗП">ЗП — в защитном газе, плавящийся (MIG/MAG)</option>
+          <option value="ЗН">ЗН — в защитном газе, неплавящийся (TIG)</option>
+          <option value="Р">Р — ручная дуговая (MMA)</option>
+        </select>
+      </div>
+      <div>
+        <label>Категория трубопровода</label>
+        <select id="cat">
+          <option value="I">I</option><option value="II" selected>II</option>
+          <option value="III">III</option><option value="IV">IV</option><option value="V">V</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="generate()">Сформировать карты</button>
+    <div id="msg"></div>
+  </div>
+
+  <div id="output"></div>
+
+</main>
+<script>
+function fmt(v) { return v.nom + (v.dev ? " (" + v.dev + ")" : ""); }
+
+function generate() {
+  const j = RULES[document.getElementById("joint").value];
+  const d = +document.getElementById("diam").value;
+  const s = +document.getElementById("thick").value;
+  const m = MATERIALS[document.getElementById("mat").value];
+  const method = document.getElementById("method").value;
+  const cat = document.getElementById("cat").value;
+  const msg = document.getElementById("msg");
+  const out = document.getElementById("output");
+  msg.innerHTML = ""; out.innerHTML = "";
+
+  if (s < j.sRange[0] || s > j.sRange[1]) {
+    msg.innerHTML = '<div class="err">Для соединения ' + j.title + ' толщина стенки должна быть от ' +
+      j.sRange[0] + ' до ' + j.sRange[1] + ' мм (ГОСТ 16037-80, табл. 1).</div>';
+    return;
+  }
+  if (d < j.dMin) {
+    msg.innerHTML = '<div class="err">Минимальный наружный диаметр для этого способа сварки: ' + j.dMin + ' мм.</div>';
+    return;
+  }
+
+  let row = j.rows.find(r => s >= r.sMin && s <= r.sMax);
+  let warn = "";
+  if (!row) { // s == 15 или другой зазор между диапазонами
+    warn = '<div class="warn">Толщина ' + s + ' мм не попадает в строки таблицы 7 ГОСТ 16037-80. ' +
+           'Сверьте размер зазора и притупления с оригиналом ГОСТа. Ниже показана ближайшая строка.</div>';
+    row = j.rows[j.rows.length - 1];
+  }
+  if (!row.methods.includes(method)) {
+    warn += '<div class="warn">Способ «' + method + '» для толщины ' + s + ' мм в этой строке таблицы 7 не значится. ' +
+            'Допустимо: ' + row.methods.join(", ") + '.</div>';
+  }
+
+  const share = CONTROL_SHARES[cat];
+  const ndt = cat === "V"
+    ? '<span class="src">Для V категории по ГОСТ 32569-2013 — только пооперационный контроль и испытания.</span>'
+    : "РК или УЗК — " + share + " от швов, сваренных каждым сварщиком, но не менее 1 стыка";
+
+  out.innerHTML =
+    '<div class="card"><h2>Технологическая карта сварки</h2>' +
+    '<table>' +
+    '<tr><th style="width:35%">Параметр</th><th>Значение</th><th style="width:28%">Основание</th></tr>' +
+    '<tr><td>Тип соединения</td><td>' + j.title + '</td><td>ГОСТ 16037-80</td></tr>' +
+    '<tr><td>Конструкция соединения</td><td colspan="2">' + j.desc + '</td></tr>' +
+    '<tr><td>Труба: D × s</td><td>' + d + ' × ' + s + ' мм</td><td>по входным данным</td></tr>' +
+    '<tr><td>Угол скоса кромок</td><td>' + j.angle + '</td><td class="src">' + j.source + '</td></tr>' +
+    '<tr><td>Зазор b после прихватки</td><td>' + fmt(row.b) + ' мм</td><td class="src">' + j.source + '</td></tr>' +
+    '<tr><td>Притупление c</td><td>' + fmt(row.c) + ' мм</td><td class="src">' + j.source + '</td></tr>' +
+    '<tr><td>Допустимые способы сварки</td><td>' + row.methods.join(", ") + '</td><td class="src">' + j.source + '</td></tr>' +
+    '<tr><td>Способ (выбран)</td><td>' + method + ' — ' + METHODS[method] + '</td><td>ГОСТ 16037-80, п. 2</td></tr>' +
+    '<tr><td>Марка стали</td><td>' + m.name + ' (группа ' + m.group + ' по РД 03-495-02)</td><td class="src">' + m.source + '</td></tr>' +
+    '<tr><td>Сварочные материалы</td><td>' + m.electrodes + (m.wire ? "; " + m.wire : "") + '</td><td class="src">' + m.source + '</td></tr>' +
+    '<tr><td>Подогрев</td><td>' + m.preheat + '</td><td class="src">' + m.source + '</td></tr>' +
+    '</table>' +
+    '<div class="stamp">Карта сформирована автоматически. Подлежит проверке технологом и утверждению.<br>' +
+    'Разработал: ____________ &nbsp;&nbsp; Проверил: ____________ &nbsp;&nbsp; Утвердил: ____________</div>' +
+    '</div>' +
+
+    '<div class="card"><h2>Карта контроля</h2>' +
+    '<table>' +
+    '<tr><th style="width:35%">Вид контроля</th><th>Нормативный документ</th><th style="width:28%">Объём</th></tr>' +
+    '<tr><td>ВИК</td><td>' + NDT_METHODS["ВИК"].doc + '</td><td>' + NDT_METHODS["ВИК"].scope + '</td></tr>' +
+    (cat === "V" ? "" :
+      '<tr><td>РК или УЗК (по проекту)</td><td>' + NDT_METHODS["РК"].doc + ' / ' + NDT_METHODS["УЗК"].doc + '</td><td>' + share + ' от каждого сварщика, не менее 1 стыка</td></tr>') +
+    '<tr><td>Гидравлические испытания</td><td>ГОСТ 32569-2013, разд. 12</td><td>после НК</td></tr>' +
+    '</table>' +
+    '<div class="src" style="margin-top:8px">Доли по категориям: I — 20%, II — 10%, III — 2%, IV — 1% (ГОСТ 32569-2013, табл. 12.3).</div>' +
+    '</div>' +
+
+    warn;
+}
+</script>
+</body>
+</html>
