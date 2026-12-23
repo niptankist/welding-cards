@@ -9,11 +9,7 @@
 <body>
 <header class="top">
   <h1>Шаблоны операционных технологических карт ГК</h1>
-  <p class="sub">Формы бланков один в один по исходным картам папки «Тех.карты». Заполните диаметр и толщину — значения встанут в поля «Номинальный диаметр» и «Номинальная толщина стенки».</p>
-  <div class="inputs">
-    <label>Наружный диаметр D, мм <input id="in-D" type="text" inputmode="decimal" placeholder="напр. 426"></label>
-    <label>Толщина стенки S, мм <input id="in-S" type="text" inputmode="decimal" placeholder="напр. 12"></label>
-  </div>
+  <p class="sub">Формы бланков один в один по исходным картам папки «Тех.карты». Сначала выберите документ в списке слева, затем при необходимости заполните диаметр и толщину — значения встанут в поля «Номинальный диаметр» и «Номинальная толщина стенки».</p>
 </header>
 <main class="wrap">
   <aside class="side" id="docList" aria-label="Документы"></aside>
@@ -21,6 +17,11 @@
     <div class="bar">
       <span id="docName">…</span>
       <button id="btnPrint" type="button">Печать / PDF</button>
+    </div>
+    <div class="params" aria-label="Диаметр и толщина">
+      <span class="params__t">Диаметр и толщина</span>
+      <label>Наружный диаметр D, мм <input id="in-D" type="text" inputmode="decimal" placeholder="напр. 426"></label>
+      <label>Толщина стенки S, мм <input id="in-S" type="text" inputmode="decimal" placeholder="напр. 12"></label>
     </div>
     <div id="out" class="out"></div>
   </section>

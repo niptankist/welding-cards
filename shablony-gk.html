@@ -11,10 +11,13 @@ body { font-family: "Segoe UI", Arial, sans-serif; background: #e8e5dc; color: v
 
 header.top { background: #17313d; color: #fff; padding: 16px 24px 18px; }
 header.top h1 { margin: 0 0 4px; font-size: 22px; }
-header.top .sub { margin: 0 0 12px; font-size: 13px; opacity: .85; }
-.inputs { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
-.inputs label { display: flex; flex-direction: column; font-size: 12px; gap: 4px; }
-.inputs input { width: 112px; padding: 6px 8px; border-radius: 6px; border: 1px solid #9fb1bb; font-size: 14px; }
+header.top .sub { margin: 0; font-size: 13px; opacity: .85; }
+
+/* диаметр и толщина — после выбора документа */
+.params { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+.params__t { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #5a6670; align-self: center; margin-right: 4px; }
+.params label { display: flex; flex-direction: column; font-size: 12px; gap: 4px; color: #3a464d; }
+.params input { width: 130px; padding: 6px 8px; border-radius: 6px; border: 1px solid #9fb1bb; font-size: 14px; }
 
 .wrap { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; padding: 16px 24px 30px; max-width: 1560px; margin: 0 auto; }
 .side { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px; max-height: calc(100vh - 210px); overflow: auto; }
@@ -46,7 +49,7 @@ header.top .sub { margin: 0 0 12px; font-size: 13px; opacity: .85; }
 
 @media print {
   html, body { background: #fff !important; }
-  header.top, .side, .bar { display: none !important; }
+  header.top, .side, .bar, .params { display: none !important; }
   .wrap { display: block; padding: 0; max-width: none; }
   .out { overflow: visible; }
   .sheet { zoom: 1 !important; width: auto !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
@@ -56,11 +59,7 @@ header.top .sub { margin: 0 0 12px; font-size: 13px; opacity: .85; }
 <body>
 <header class="top">
   <h1>Шаблоны операционных технологических карт ГК</h1>
-  <p class="sub">Формы бланков один в один по исходным картам папки «Тех.карты». Заполните диаметр и толщину — значения встанут в поля «Номинальный диаметр» и «Номинальная толщина стенки».</p>
-  <div class="inputs">
-    <label>Наружный диаметр D, мм <input id="in-D" type="text" inputmode="decimal" placeholder="напр. 426"></label>
-    <label>Толщина стенки S, мм <input id="in-S" type="text" inputmode="decimal" placeholder="напр. 12"></label>
-  </div>
+  <p class="sub">Формы бланков один в один по исходным картам папки «Тех.карты». Сначала выберите документ в списке слева, затем при необходимости заполните диаметр и толщину — значения встанут в поля «Номинальный диаметр» и «Номинальная толщина стенки».</p>
 </header>
 <main class="wrap">
   <aside class="side" id="docList" aria-label="Документы"></aside>
@@ -68,6 +67,11 @@ header.top .sub { margin: 0 0 12px; font-size: 13px; opacity: .85; }
     <div class="bar">
       <span id="docName">…</span>
       <button id="btnPrint" type="button">Печать / PDF</button>
+    </div>
+    <div class="params" aria-label="Диаметр и толщина">
+      <span class="params__t">Диаметр и толщина</span>
+      <label>Наружный диаметр D, мм <input id="in-D" type="text" inputmode="decimal" placeholder="напр. 426"></label>
+      <label>Толщина стенки S, мм <input id="in-S" type="text" inputmode="decimal" placeholder="напр. 12"></label>
     </div>
     <div id="out" class="out"></div>
   </section>
