@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Локальный конструктор технологических карт сварки и раздела контроля качества по нормативным документам РФ: исходные данные, нормативы, расчёт режимов, контроль, печать и экспорт RTF.">
+<title>Техкарта сварки — конструктор технологических карт и контроля</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="blank.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-header__inner">
+    <div class="brand">
+      <svg class="brand__mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="2" y="7" width="18" height="34" rx="2" fill="#173a49" stroke="#8fc3d2" stroke-width="1.4"/>
+        <rect x="28" y="7" width="18" height="34" rx="2" fill="#173a49" stroke="#8fc3d2" stroke-width="1.4"/>
+        <path d="M20 7 L24 22 L20 34" fill="none" stroke="#f08a4b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M28 7 L24 22 L28 34" fill="none" stroke="#f08a4b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M21.5 34 L24 41 L26.5 34" fill="none" stroke="#f08a4b" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="24" cy="28.5" r="1.7" fill="#f08a4b"/>
+      </svg>
+      <div>
+        <div class="brand__name">Техкарта сварки</div>
+        <div class="brand__sub">конструктор технологических карт и контроля</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="save-state" id="saveState" role="status" aria-live="polite">Черновик не сохранён</span>
+      <button class="btn" id="btnLoad" type="button">Загрузить черновик</button>
+      <button class="btn" id="btnSave" type="button">Сохранить в файл</button>
+      <button class="btn" id="btnNew" type="button">Новый</button>
+      <input type="file" id="fileInput" accept=".json,application/json" aria-label="Загрузить черновик карты из файла JSON" hidden>
+    </div>
+  </div>
+</header>
+
+<nav class="stepper" aria-label="Этапы подготовки карты">
+  <div class="stepper__inner" role="tablist" aria-label="Разделы приложения">
+    <button class="step" id="stepBtn-input" type="button" data-step="input" role="tab" aria-controls="view-input" aria-current="step">
+      <span class="step__num">01</span><span class="step__label">Исходные данные</span><i class="step__dot" aria-hidden="true"></i>
+    </button>
+    <button class="step" id="stepBtn-norms" type="button" data-step="norms" role="tab" aria-controls="view-norms">
+      <span class="step__num">02</span><span class="step__label">Нормативы</span><i class="step__dot" aria-hidden="true"></i>
+    </button>
+    <button class="step" id="stepBtn-modes" type="button" data-step="modes" role="tab" aria-controls="view-modes">
+      <span class="step__num">03</span><span class="step__label">Материалы и режимы</span><i class="step__dot" aria-hidden="true"></i>
+    </button>
+    <button class="step" id="stepBtn-control" type="button" data-step="control" role="tab" aria-controls="view-control">
+      <span class="step__num">04</span><span class="step__label">Контроль</span><i class="step__dot" aria-hidden="true"></i>
+    </button>
+    <button class="step" id="stepBtn-card" type="button" data-step="card" role="tab" aria-controls="view-card">
+      <span class="step__num">05</span><span class="step__label">Техкарта</span><i class="step__dot" aria-hidden="true"></i>
+    </button>
+    <button class="step step--ref" id="stepBtn-refs" type="button" data-step="refs" role="tab" aria-controls="view-refs">
+      <span class="step__num">06</span><span class="step__label">Справочники</span><i class="step__dot" aria-hidden="true"></i>
+    </button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- Шаг 1. Исходные данные -->
+  <section class="view" id="view-input" data-view="input" role="tabpanel" aria-labelledby="stepBtn-input" tabindex="-1">
+    <header class="view-head">
+      <p class="eyebrow">Шаг 01</p>
+      <h1>Исходные данные соединения</h1>
+      <p class="lead">Заполните паспорт карты и параметры сварного соединения. По ним конструктор подберёт применимые нормативы, предложит режимы сварки и соберёт раздел контроля.</p>
+    </header>
+
+    <div class="form-actions" style="margin-bottom:14px">
+      <button class="btn btn--sm" id="btnExample" type="button">Заполнить примером</button>
+      <span class="hint" style="font-size:12.5px;color:var(--muted)">Учебный пример для демонстрации — замените его данными своего объекта.</span>
+    </div>
+
+    <fieldset class="group">
+      <legend class="group__title">Карта и объект</legend>
+      <p class="group__desc">Реквизиты, которые попадут в шапку и подписи технологической карты.</p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-cardNo">Номер карты <span class="req">*</span></label>
+          <input id="f-cardNo" type="text" data-bind="meta.cardNo" placeholder="ТК-001/2026" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-date">Дата составления</label>
+          <input id="f-date" type="date" data-bind="meta.date">
+        </div>
+        <div class="field span-2">
+          <label for="f-object">Объект / заказчик <span class="req">*</span></label>
+          <input id="f-object" type="text" data-bind="meta.object" placeholder="Например: Реконструкция насосной станции, узел В-2" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-drawing">Обозначение чертежа <span class="optional">(необязательно)</span></label>
+          <input id="f-drawing" type="text" data-bind="meta.drawing" placeholder="КМ-12, лист 4" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-node">Узел / позиция</label>
+          <input id="f-node" type="text" data-bind="meta.node" placeholder="Стык В-2, отм. +3,600" autocomplete="off">
+        </div>
+        <div class="field span-2">
+          <label for="f-org">Организация-исполнитель <span class="optional">(необязательно)</span></label>
+          <input id="f-org" type="text" data-bind="meta.org" placeholder="Наименование подрядной организации" autocomplete="off">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="group">
+      <legend class="group__title">Сварное соединение</legend>
+      <p class="group__desc">Способ сварки, тип соединения и вид конструкции определяют применимые стандарты и набор технологических требований.</p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-construction">Вид конструкции <span class="req">*</span></label>
+          <select id="f-construction" data-bind="design.construction" data-rerender="true">
+            <option value="mk">Металлоконструкции</option>
+            <option value="pipe">Трубопровод</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-method">Способ сварки <span class="req">*</span></label>
+          <select id="f-method" data-bind="design.method" data-rerender="true">
+            <option value="rds">РДС — ручная дуговая</option>
+            <option value="mig">МИГ/МАГ — механизированная в защитном газе</option>
+            <option value="tig">ТИГ — аргонодуговая неплавящимся электродом</option>
+            <option value="af">АФ — автоматическая под флюсом</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-steel">Марка стали <span class="req">*</span></label>
+          <input id="f-steel" type="text" data-bind="design.steel" list="steelList" placeholder="09Г2С" autocomplete="off">
+          <datalist id="steelList"></datalist>
+        </div>
+        <div class="field">
+          <label for="f-thickness">Толщина s, мм <span class="req">*</span></label>
+          <input id="f-thickness" type="number" data-bind="design.thickness" min="0.5" max="200" step="0.5" inputmode="decimal" placeholder="8">
+        </div>
+        <div class="field pipe-only">
+          <label for="f-diameter">Наружный диаметр D, мм</label>
+          <input id="f-diameter" type="number" data-bind="design.diameter" min="1" max="5000" step="1" inputmode="decimal" placeholder="159">
+          <span class="hint">Для трубопровода укажите диаметр; для металлоконструкций поле необязательно.</span>
+        </div>
+        <div class="field">
+          <label for="f-joint">Тип соединения <span class="req">*</span></label>
+          <select id="f-joint" data-bind="design.joint" data-rerender="true">
+            <option value="butt">Стыковое</option>
+            <option value="tee">Тавровое</option>
+            <option value="corner">Угловое</option>
+            <option value="lap">Нахлёсточное</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-position">Положение шва при сварке <span class="req">*</span></label>
+          <select id="f-position" data-bind="design.position">
+            <option value="lower">Нижнее (Н)</option>
+            <option value="horizontal">Горизонтальное на вертикальной плоскости (Г)</option>
+            <option value="vertical">Вертикальное (В)</option>
+            <option value="overhead">Потолочное (П)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-side">Характер шва</label>
+          <select id="f-side" data-bind="design.side">
+            <option value="one">Односторонний</option>
+            <option value="two">Двусторонний</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-responsibility">Ответственность конструкции</label>
+          <select id="f-responsibility" data-bind="design.responsibility" data-rerender="true">
+            <option value="resp">Ответственная</option>
+            <option value="normal">Неответственная</option>
+          </select>
+          <span class="hint">Признак влияет на объём контроля — конкретные требования уточняйте по проекту и НД.</span>
+        </div>
+        <div class="field pipe-only">
+          <label for="f-pipeGroup">Группа среды (ГОСТ 32569-2013)</label>
+          <select id="f-pipeGroup" data-bind="design.pipeGroup">
+            <option value="">— не указана —</option>
+            <option value="А">А</option>
+            <option value="Б">Б</option>
+            <option value="В">В</option>
+          </select>
+        </div>
+        <div class="field pipe-only">
+          <label for="f-pipeCategory">Категория трубопровода (ГОСТ 32569-2013)</label>
+          <select id="f-pipeCategory" data-bind="design.pipeCategory">
+            <option value="">— не указана —</option>
+            <option value="I">I</option>
+            <option value="II">II</option>
+            <option value="III">III</option>
+            <option value="IV">IV</option>
+            <option value="V">V</option>
+          </select>
+          <span class="hint">Категория определяет объём контроля (п. 5.3, табл. 12.3).</span>
+        </div>
+        <div class="field span-2">
+          <label for="f-special">Особые условия и примечания <span class="optional">(необязательно)</span></label>
+          <textarea id="f-special" data-bind="design.special" placeholder="Например: сварка при отрицательной температуре; предварительный и сопутствующий подогрев; требования проекта"></textarea>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="group">
+      <legend class="group__title">Подписи к карте</legend>
+      <p class="group__desc">Фамилии и должности лиц, оформляющих и проверяющих карту. В печатной форме остаются строки для подписей.</p>
+      <div class="form-grid form-grid--3">
+        <div class="field">
+          <label for="f-executor">Разработал</label>
+          <input id="f-executor" type="text" data-bind="meta.executor" placeholder="Иванов И. И., инженер-технолог" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-checker">Проверил</label>
+          <input id="f-checker" type="text" data-bind="meta.checker" placeholder="Петров П. П., нач. ОТК" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-approver">Согласовал</label>
+          <input id="f-approver" type="text" data-bind="meta.approver" placeholder="Сидоров С. С., главный инженер" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-grid form-grid--3" style="margin-top:12px">
+        <div class="field">
+          <label for="f-executorCert">Удостоверение (разработал) <span class="optional">(необязательно)</span></label>
+          <input id="f-executorCert" type="text" data-bind="meta.executorCert" placeholder="№ удостоверения" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-checkerCert">Удостоверение (проверил) <span class="optional">(необязательно)</span></label>
+          <input id="f-checkerCert" type="text" data-bind="meta.checkerCert" placeholder="№ удостоверения" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-approverCert">Удостоверение (согласовал) <span class="optional">(необязательно)</span></label>
+          <input id="f-approverCert" type="text" data-bind="meta.approverCert" placeholder="№ удостоверения" autocomplete="off">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="group">
+      <legend class="group__title">Оформление бланка карты</legend>
+      <p class="group__desc">Реквизиты шапки и подписного блока в стиле бланка СТК. Код карты формируется автоматически, например: СТК-1-ВИК-001-ТК.</p>
+      <div class="form-grid form-grid--3">
+        <div class="field">
+          <label for="f-orgPrefix">Код организации в обозначении</label>
+          <input id="f-orgPrefix" type="text" data-bind="meta.orgPrefix" placeholder="СТК" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-unitNo">Код подразделения / лаборатории</label>
+          <input id="f-unitNo" type="text" data-bind="meta.unitNo" placeholder="1" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-docSeq">Порядковый номер карты</label>
+          <input id="f-docSeq" type="text" data-bind="meta.docSeq" placeholder="001" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-revision">Редакция</label>
+          <input id="f-revision" type="text" data-bind="meta.revision" placeholder="1" autocomplete="off">
+        </div>
+        <div class="field span-2">
+          <label for="f-activity">Вид деятельности</label>
+          <input id="f-activity" type="text" data-bind="meta.activity" list="activityList" placeholder="Строительство" autocomplete="off">
+          <datalist id="activityList">
+            <option value="Строительство"></option>
+            <option value="Монтаж"></option>
+            <option value="Изготовление"></option>
+            <option value="Ремонт"></option>
+            <option value="Эксплуатация"></option>
+          </datalist>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="group">
+      <legend class="group__title">Аттестация и персонал (НАКС)</legend>
+      <p class="group__desc">Сведения вносятся в карту по стандартам НАКС: шифр карты — СТО НАКС 2.6–2026 (п. 8.1.2), аттестация технологии — РД 03-615-03, удостоверения и шифр клейма — по аттестационным документам системы НАКС (САСв). Пустые поля остаются в карте с прочерком.</p>
+      <div class="form-grid form-grid--3">
+        <div class="field span-2">
+          <label for="f-naksShifr">Шифр карты по СТО НАКС 2.6–2026</label>
+          <input id="f-naksShifr" type="text" data-bind="meta.naksShifr" placeholder="например: РД – Т: 108×8; М01; Н" autocomplete="off">
+          <span class="hint">Включает способ сварки, вид и типоразмер деталей, группу основного материала и положение при сварке (СТО НАКС 2.6–2026, п. 8.1.2).</span>
+        </div>
+        <div class="field">
+          <label for="f-naksWelderStamp">Шифр клейма сварщика</label>
+          <input id="f-naksWelderStamp" type="text" data-bind="meta.naksWelderStamp" placeholder="например, А518" maxlength="8" autocomplete="off">
+        </div>
+        <div class="field span-2">
+          <label for="f-naksTechCert">Аттестация технологии сварки (заключение/свидетельство №)</label>
+          <input id="f-naksTechCert" type="text" data-bind="meta.naksTechCert" placeholder="№ ___ от ___" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-naksTechCenter">Аттестационный центр</label>
+          <input id="f-naksTechCenter" type="text" data-bind="meta.naksTechCenter" placeholder="АЦСТ / АЦСП" autocomplete="off">
+        </div>
+        <div class="field span-2">
+          <label for="f-naksEqName">Сварочное оборудование (тип, марка)</label>
+          <input id="f-naksEqName" type="text" data-bind="meta.naksEqName" placeholder="источник питания, горелка/электрододержатель" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-naksEqCert">Свидетельство об аттестации сварочного оборудования №</label>
+          <input id="f-naksEqCert" type="text" data-bind="meta.naksEqCert" placeholder="№ ___" autocomplete="off">
+        </div>
+        <div class="field span-2">
+          <label for="f-naksMatCert">Свидетельство об аттестации сварочных материалов №</label>
+          <input id="f-naksMatCert" type="text" data-bind="meta.naksMatCert" placeholder="№ ___" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-naksWelder">Сварщик (ФИО)</label>
+          <input id="f-naksWelder" type="text" data-bind="meta.naksWelder" placeholder="Фамилия И. О." autocomplete="off">
+        </div>
+        <div class="field span-2">
+          <label for="f-naksWelderCert">Удостоверение сварщика (НАКС) №</label>
+          <input id="f-naksWelderCert" type="text" data-bind="meta.naksWelderCert" placeholder="№ ___" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-naksSpec">Специалист сварочного производства (ФИО)</label>
+          <input id="f-naksSpec" type="text" data-bind="meta.naksSpec" placeholder="Фамилия И. О." autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-naksSpecCert">Удостоверение специалиста сварочного производства №</label>
+          <input id="f-naksSpecCert" type="text" data-bind="meta.naksSpecCert" placeholder="№ ___" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-nkLab">Лаборатория НК (свидетельство об аттестации)</label>
+          <input id="f-nkLab" type="text" data-bind="meta.nkLab" placeholder="наименование, № свидетельства / реестр НАКС" autocomplete="off">
+        </div>
+        <div class="field span-2">
+          <label for="f-nkSpec">Специалист НК (ФИО, удостоверение)</label>
+          <input id="f-nkSpec" type="text" data-bind="meta.nkSpec" placeholder="Фамилия И. О., удостоверение № ___" autocomplete="off">
+        </div>
+      </div>
+    </fieldset>
+  </section>
+
+  <!-- Шаг 2. Нормативы -->
+  <section class="view" id="view-norms" data-view="norms" role="tabpanel" aria-labelledby="stepBtn-norms" tabindex="-1" hidden>
+    <header class="view-head">
+      <p class="eyebrow">Шаг 02</p>
+      <h1>Нормативные документы</h1>
+      <p class="lead">Состав документов формируется по способу сварки, типу соединения и виду конструкции. Требования приводятся дословно из базы — с номером пункта и ссылкой на источник.</p>
+    </header>
+    <div id="normsNotice"></div>
+    <div class="panel">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title">Применимые документы</h2>
+          <p class="panel__desc">Снимите флажок, чтобы исключить документ из карты.</p>
+        </div>
+        <span class="badge badge--steel" id="normsCount"></span>
+      </div>
+      <div class="panel__body">
+        <div id="normsList" class="norm-list"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title">Дополнительные документы проекта</h2>
+          <p class="panel__desc">СТО, РД, ТУ, указания заказчика — впишите вручную; они попадут в перечень карты.</p>
+        </div>
+        <button class="btn btn--sm" id="btnAddDoc" type="button">+ Добавить документ</button>
+      </div>
+      <div class="panel__body">
+        <div id="extraDocs"></div>
+        <div id="extraDocsEmpty" class="doc-empty">Дополнительные документы не указаны.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Шаг 3. Материалы и режимы -->
+  <section class="view" id="view-modes" data-view="modes" role="tabpanel" aria-labelledby="stepBtn-modes" tabindex="-1" hidden>
+    <header class="view-head">
+      <p class="eyebrow">Шаг 03</p>
+      <h1>Сварочные материалы и режимы</h1>
+      <p class="lead">Укажите материалы и рассчитайте режимы по справочным формулам. Расчёт предварительный: значения можно скорректировать вручную по ППР и опыту технолога.</p>
+    </header>
+    <div id="modesNotice"></div>
+    <div class="split">
+      <div class="stack">
+        <fieldset class="group" id="materialsGroup">
+          <legend class="group__title">Сварочные материалы</legend>
+          <p class="group__desc" id="materialsDesc"></p>
+          <div class="form-grid" id="materialsFields"></div>
+        </fieldset>
+        <fieldset class="group">
+          <legend class="group__title">Режимы сварки</legend>
+          <p class="group__desc">Диаметр, ток, напряжение и скорость. После расчёта поля остаются доступными для корректировки.</p>
+          <div class="form-grid" id="modesFields"></div>
+          <div class="form-actions" style="margin-top:14px">
+            <button class="btn btn--primary" id="btnCalc" type="button">Рассчитать по формулам</button>
+            <button class="btn" id="btnClearModes" type="button">Очистить расчёт</button>
+            <span class="hint" id="calcState" style="font-size:12.5px;color:var(--muted)"></span>
+          </div>
+        </fieldset>
+      </div>
+      <div id="calcPanel"></div>
+    </div>
+  </section>
+
+  <!-- Шаг 4. Контроль -->
+  <section class="view" id="view-control" data-view="control" role="tabpanel" aria-labelledby="stepBtn-control" tabindex="-1" hidden>
+    <header class="view-head">
+      <p class="eyebrow">Шаг 04</p>
+      <h1>Контроль качества соединения</h1>
+      <p class="lead">Отметьте методы контроля, укажите объём и параметры (оборудование, материалы, режимы) — они войдут в операционную технологическую карту по образцу лаборатории: разделы 1 «Исходные данные» — 5 «Нормы оценки качества», подписи «Составил / Проверил». Проценты объёма, не установленные нормативом в базе, заполняет технолог — приложение не подставляет их наугад.</p>
+    </header>
+    <div id="controlNotice"></div>
+    <div class="panel">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title">Методы контроля</h2>
+          <p class="panel__desc">Внешний осмотр и измерения включены по умолчанию; остальные методы назначаются проектом и НД.</p>
+        </div>
+        <span class="badge badge--steel" id="controlCount"></span>
+      </div>
+      <div class="panel__body">
+        <div id="methodsList" class="method-grid"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title">Дополнительные операции и проверки</h2>
+          <p class="panel__desc">Например, испытания на герметичность, контроль герметичности, замеры твёрдости — с основанием из проекта.</p>
+        </div>
+        <button class="btn btn--sm" id="btnAddControl" type="button">+ Добавить операцию</button>
+      </div>
+      <div class="panel__body">
+        <div id="extraControl"></div>
+        <div id="extraControlEmpty" class="doc-empty">Дополнительные операции не указаны.</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel__head">
+        <div>
+          <h2 class="panel__title">Условия и средства контроля</h2>
+          <p class="panel__desc">Необязательно: попадут в карты контроля. Если поля пусты, в карте будет указано «по проекту/ППР».</p>
+        </div>
+      </div>
+      <div class="panel__body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="f-conditions">Условия контроля</label>
+            <textarea id="f-conditions" data-bind="meta.conditions" placeholder="Например: монтажная площадка, температура окружающего воздуха…"></textarea>
+          </div>
+          <div class="field">
+            <label for="f-means">Средства контроля и измерений</label>
+            <textarea id="f-means" data-bind="meta.means" placeholder="Например: набор ВИК, штангенциркуль, лупа, ультразвуковой дефектоскоп…"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Шаг 5. Техкарта -->
+  <section class="view" id="view-card" data-view="card" role="tabpanel" aria-labelledby="stepBtn-card" tabindex="-1" hidden>
+    <header class="view-head">
+      <p class="eyebrow">Шаг 05</p>
+      <h1>Технологические карты</h1>
+      <p class="lead">Формируются отдельные документы: технологическая карта сварки (бланк по образцу СТК, оформление по НАКС) и операционные технологические карты контроля по каждому включённому методу (шапка с шифром, разделы 1 «Исходные данные» — 5 «Нормы оценки качества», подписи «Составил / Проверил»). В каждой карте — схема сварного соединения, положение шва и схема контроля. Печать и RTF относятся к выбранной вкладке.</p>
+    </header>
+    <div class="card-toolbar">
+      <div class="card-toolbar__actions">
+        <button class="btn btn--primary" id="btnPrint" type="button">Печать / сохранить в PDF</button>
+        <button class="btn" id="btnRtf" type="button">Скачать RTF для Word</button>
+        <button class="btn" id="btnSaveJson2" type="button">Скачать черновик JSON</button>
+      </div>
+      <span class="badge" id="cardStamp">черновик</span>
+    </div>
+    <p class="cards-hint" id="cardsHint">Каждая вкладка — отдельный документ со своим кодом, листами и подписями. Карта сварки не содержит требований к контролю: они оформлены отдельными картами контроля.</p>
+    <div class="cards-tabs" id="cardTabs" role="tablist" aria-label="Документы комплекта"></div>
+    <div id="cardReadiness"></div>
+    <p class="page-scroll-hint">Лист A4 можно прокручивать по горизонтали.</p>
+    <div class="paper-wrap">
+      <div id="cardPreview"></div>
+    </div>
+  </section>
+
+  <!-- Шаг 6. Справочники -->
+  <section class="view" id="view-refs" data-view="refs" role="tabpanel" aria-labelledby="stepBtn-refs" tabindex="-1" hidden>
+    <header class="view-head">
+      <p class="eyebrow">Шаг 06</p>
+      <h1>Справочники и методика</h1>
+      <p class="lead">Нормативная база с цитатами и ссылками на источники, справочник сварочных материалов, описание методики расчёта и ограничений приложения.</p>
+    </header>
+    <div class="pills" role="group" aria-label="Разделы справочника">
+      <button class="pill" type="button" data-ref="norms" aria-pressed="true">Нормативная база</button>
+      <button class="pill" type="button" data-ref="materials" aria-pressed="false">Материалы</button>
+      <button class="pill" type="button" data-ref="method" aria-pressed="false">Методика расчёта</button>
+      <button class="pill" type="button" data-ref="about" aria-pressed="false">О приложении</button>
+    </div>
+    <div id="refContent"></div>
+  </section>
+
+  <nav class="step-nav" id="stepNav" aria-label="Переход между шагами"></nav>
+</main>
+
+<footer class="app-footer">
+  <span>«Техкарта сварки» — локальный конструктор технологических карт. Данные не отправляются в сеть.</span>
+  <span>Карта носит справочный характер и требует проверки технологом перед применением.</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="cardMeasure" class="b-measure" aria-hidden="true"></div>
+<div class="print-root" id="printRoot" aria-hidden="true"></div>
+
+<noscript>
+  <div style="max-width:720px;margin:24px auto;padding:16px;border:1px solid #a1271c;background:#f8e0da;font-family:Arial,sans-serif">
+    Для работы приложения нужен включённый JavaScript: расчёт режимов, подбор нормативов, печать и экспорт выполняются в браузере.
+  </div>
+</noscript>
+
+<script src="data.js"></script>
+<script src="figures.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

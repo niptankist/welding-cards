@@ -1,0 +1,112 @@
+[
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-ТК-ВИК-003 — Резервуар шаровой V = 2000 м³"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"vik-001\"]"
+ },
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-ТК-ВИК-001 — Нахлесточное / тавровое сварное соединение (металлоконструкции)"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"uk-003\"]"
+ },
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-ТК-УК(Р)-003 — Сборный пункт газа — сварные швы газопровода"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"pvk-003\"]"
+ },
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-ТК-ПВК-003 — Магистральный газопровод"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"pvt-001\"]"
+ },
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-ТК-ПВТ-001 — Сварные соединения конструкций стальных строительных"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"rk-001\"]"
+ },
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-1-РК-001-ТК — Сварные соединения трубопроводов (Ø57×3 … Ø108×6, угловое соединение)"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"tk-001\"]"
+ },
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-ТК-IR-001 — ШР 1 — шинный разъединитель РВЗ 10/400 (тепловой контроль)"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"muk-001\"]"
+ },
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-ТК-МУК-001 — Резервуар шаровой V = 2000 м³ — механизированный УЗК"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"uzt-001\"]"
+ },
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-ТК-УЗТ-001 — Резервуар шаровой V = 2000 м³ — лист стенки в местах зачистки технологических креплений"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"uk-008\"]"
+ },
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-ТК-УК(Р)-008 — Сварные соединения технологических трубопроводов вспомогательного назначения (по 649 Газпрому)"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"vik-006\"]"
+ },
+ {
+  "type": "assert",
+  "selector": "#docName",
+  "property": "text",
+  "equals": "GC-ТК-ВИК-006 — Сварные соединения водопровода"
+ },
+ {
+  "type": "click",
+  "selector": ".docbtn[data-doc=\"vik-003\"]"
+ }
+]

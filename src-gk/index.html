@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шаблоны технологических карт ГК — бланки по образцам</title>
+<link rel="stylesheet" href="gk.css">
+</head>
+<body>
+<header class="top">
+  <h1>Шаблоны операционных технологических карт ГК</h1>
+  <p class="sub">Формы бланков один в один по исходным картам папки «Тех.карты». Заполните диаметр и толщину — значения встанут в поля «Номинальный диаметр» и «Номинальная толщина стенки».</p>
+  <div class="inputs">
+    <label>Наружный диаметр D, мм <input id="in-D" type="text" inputmode="decimal" placeholder="напр. 426"></label>
+    <label>Толщина стенки S, мм <input id="in-S" type="text" inputmode="decimal" placeholder="напр. 12"></label>
+  </div>
+</header>
+<main class="wrap">
+  <aside class="side" id="docList" aria-label="Документы"></aside>
+  <section class="main">
+    <div class="bar">
+      <span id="docName">…</span>
+      <button id="btnPrint" type="button">Печать / PDF</button>
+    </div>
+    <div id="out" class="out"></div>
+  </section>
+</main>
+<script src="gk-data.js"></script>
+<script src="gk-forms.js"></script>
+<script src="gk-app.js"></script>
+</body>
+</html>

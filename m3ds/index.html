@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор технологических карт (M3DS) — прототип 4.0</title>
+<style>
+  body { font-family: "Times New Roman", Georgia, serif; background:#f2f2f0; margin:0; color:#111; }
+  .toolbar { background:#fff; border-bottom:2px solid #a22; padding:10px 16px; }
+  .toolbar h1 { font-size:18px; margin:0; }
+  .toolbar p  { font-size:12px; margin:4px 0 0; color:#555; }
+  .panel { max-width:960px; margin:16px auto; background:#fff; border:1px solid #ccc; padding:14px 18px; }
+  .panel label { display:block; font-size:12px; margin:8px 0 2px; font-weight:bold; }
+  .panel input, .panel select { padding:4px; font-size:13px; width:100%; box-sizing:border-box; font-family:inherit; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .row > div { flex:1 1 140px; }
+  .hint { font-size:11px; color:#777; font-weight:normal; }
+  .btn { margin-top:14px; background:#8c1d1d; color:#fff; border:0; padding:10px 18px; font-size:14px; cursor:pointer; font-family:inherit; }
+  .warn { color:#8c1d1d; font-size:12px; margin-top:8px; }
+  .card { max-width:960px; margin:20px auto; background:#fff; border:2px solid #111; padding:0; }
+  .card-inner { padding:14px 18px; }
+  .lab-head { text-align:center; border-bottom:2px solid #111; padding-bottom:6px; }
+  .lab-head .lab { font-weight:bold; font-size:13px; }
+  .lab-head .title { font-weight:bold; font-size:15px; margin-top:8px; }
+  .lab-head .shif { font-size:14px; font-weight:bold; }
+  .shif-line { display:flex; justify-content:space-between; align-items:flex-start; }
+  .kv { width:100%; border-collapse:collapse; margin-top:8px; }
+  .kv td { border:1px solid #333; padding:4px 6px; font-size:12px; vertical-align:top; }
+  .kv td.k { width:32%; font-weight:normal; }
+  .kv td.v { font-weight:bold; }
+  .sec { font-weight:bold; text-align:center; padding:5px; border:1px solid #333; border-collapse:collapse; font-size:12px; }
+  .tbl { width:100%; border-collapse:collapse; margin-top:4px; }
+  .tbl th, .tbl td { border:1px solid #333; padding:3px 5px; font-size:11.5px; vertical-align:top; text-align:left; }
+  .tbl th { background:#eee; text-align:center; }
+  .txt { border:1px solid #333; border-top:0; padding:6px 8px; font-size:12px; }
+  .sign { width:100%; margin-top:10px; font-size:12px; border-collapse:collapse; }
+  .sign td { border:0; padding:3px 6px; font-size:12px; }
+  .sign table.sub { width:100%; border-collapse:collapse; }
+  .sign table.sub td { border:1px solid #333; padding:4px 6px; font-size:11.5px; }
+  .sheet { text-align:right; font-size:11px; border-top:1px solid #333; padding-top:3px; margin-top:10px; }
+  .block { margin-top:10px; }
+  .block .sec-title { font-weight:bold; text-align:center; border:1px solid #333; border-bottom:0; padding:4px; font-size:12px; }
+  .note { font-size:11px; color:#444; margin-top:4px; }
+  ul.plain { margin:4px 0 4px 16px; padding:0; font-size:12px; }
+  ul.plain li { margin:2px 0; }
+  @media print {
+    body { background:#fff; }
+    .panel, .toolbar { display:none; }
+    .card { border:2px solid #111; page-break-after:always; margin:0 auto 10px; }
+    .card:last-child { page-break-after:auto; }
+  }
+  @page { size:A4; margin:12mm; }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <h1>Генератор технологических карт (M3DS) — прототип 4.0</h1>
+  <p>Карта сварки + операционные технологические карты контроля (ВИК, РК, УК(Р), ПВК, испытания) в формате бланков ЛНК. Прототип: цифры сверить с первоисточниками.</p>
+</div>
+
+<div class="panel">
+  <div class="row">
+    <div><label>Тип соединения</label><select id="joint"><option value="C17">С17 по ГОСТ 16037-80</option></select></div>
+    <div><label>Диаметр трубы, мм</label><input id="d" type="number" value="57" min="25" step="0.5"></div>
+    <div><label>Толщина стенки, мм</label><input id="s" type="number" value="5" min="2" step="0.5"></div>
+    <div><label>Марка стали</label><select id="steel"></select></div>
+    <div><label>Способ сварки</label><select id="method">
+      <option value="Р">Р (ручная дуговая)</option>
+      <option value="РАД">РАД (ручная аргонодуговая)</option>
+      <option value="РД">РД (ручная дуговая)</option>
+      <option value="ЗП">ЗП (заводские полуавтоматы)</option>
+      <option value="Г">Г (газовая)</option>
+    </select></div>
+  </div>
+  <div class="row">
+    <div><label>Категория трубопровода</label><select id="cat">
+      <option value="I">I</option><option value="II" selected>II</option>
+      <option value="III">III</option><option value="IV">IV</option>
+    </select></div>
+    <div><label>Шифр комплекта</label><input id="setcode" type="text" value="GC-ТК"></div>
+    <div><label>Лаборатория НК</label><input id="labname" type="text" value="Лаборатория неразрушающего контроля ООО «Геоконтроль-НН»"></div>
+  </div>
+  <div class="row">
+    <div><label>Наименование объекта контроля</label><input id="objname" type="text" value="Сварные соединения технологических трубопроводов вспомогательного назначения"></div>
+    <div><label>Утвердил / Согласовал (ФИО, должность, удостоверение)</label><input id="signer" type="text" value="Тягаев П.С., начальник лаборатории, уд.№ 0045-2212 от 14.05.2018"></div>
+  </div>
+  <button class="btn" id="go">Сформировать комплект карт</button>
+  <div class="warn" id="warn"></div>
+  <p class="hint" style="margin-top:10px">Шифры карт формируются как у реальных бланков: GC-ТК-ВИК-005, GC-ТК-РК-001, GC-ТК-УК(Р)-004, GC-ТК-ПВК-002, GC-ТК-ИСП-001. Номера карт и «ред.» можно поменять в rules.js.</p>
+</div>
+
+<div id="output"></div>
+
+<script src="rules.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+// ----populate steel----
+Object.keys(STEELS).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = k; $("steel").appendChild(o); });
+
+function rowForS(s) {
+  const num = parseFloat(s);
+  for (const r of C17.rows) {
+    const [a, b] = r.s.split("-").map(Number);
+    if (num >= a && num <= b) return r;
+  }
+  return null;
+}
+
+let pageCounter = { total: 0, cur: 0 };
+
+function cardStart(title, shif) {
+  pageCounter.cur = 0;
+  return `<div class="card"><div class="card-inner">
+    <div class="shif-line">
+      <div style="flex:1"><div class="lab-head"><div class="lab">${esc($("labname").value)}</div>
+      <div class="title">${title}</div></div></div>
+      <div style="margin-left:14px"><div style="font-weight:bold;font-size:12px">ШИФР</div><div class="shif">${esc(shif)}</div></div>
+    </div>`;
+}
+function cardEnd() { return `<div class="sheet">Лист ${++pageCounter.cur} | Всего листов ${pageCounter.cur}</div></div></div>`; }
+
+function kvTable(rows) {
+  return `<table class="kv">` + rows.map(r =>
+    `<tr><td class="k">${r[0]}</td><td class="v">${r[1]}</td></tr>`).join("") + `</table>`;
+}
+function block(title, inner) {
+  return `<div class="block">${title ? `<div class="sec-title">${title}</div>` : ""}${inner}</div>`;
+}
+function signRow(mode) {
+  const s = esc($("signer").value);
+  if (mode === "dev") return `<table class="sign"><tr>
+    <td style="width:33%"><b>Разработал:</b><br>${s}<br>Дата: ___________ Подпись: ___________</td>
+    <td style="width:33%"><b>Согласовал:</b><br>ФИО: ___________<br>Дата: ___________ Подпись: ___________</td>
+    <td><b>Утвердил:</b><br>ФИО: ___________<br>Дата: ___________ Подпись: ___________</td></tr></table>`;
+  if (mode === "check") return `<table class="sign"><tr>
+    <td style="width:50%"><b>Разработал:</b><br>${s}<br>Дата: ___________ Подпись: ___________</td>
+    <td><b>Проверил:</b><br>ФИО: ___________<br>Дата: ___________ Подпись: ___________</td></tr></table>`;
+  return `<table class="sign"><tr><td><b>Согласовал:</b> ${s}<br><b>Дата:</b> ___________ <b>Подпись:</b> ___________</td></tr></table>`;
+}
+
+// ---------- карта сварки ----------
+function buildWeld(d, s, steel, method, cat) {
+  const row = rowForS(s);
+  const st = STEELS[steel];
+  const shif = $("setcode").value + "-СВ-001-ТК";
+  let h = cardStart("Карта технологического процесса сварки", shif);
+  h += kvTable([
+    ["Наименование объекта", esc($("objname").value)],
+    ["Документ-основание", `ПТД/проект, ${C17.gost}`],
+    ["Категория трубопровода", esc(cat) + " (ГОСТ 32569-2013)"],
+  ]);
+  const rows = C17.rows.map(r =>
+    `<tr><td>${r.s}</td><td>${r.b} ${r.bTol}</td><td>${r.c} ${r.cTol}</td><td>${C17.e} ${C17.eTol}</td><td>${C17.g} ${C17.gTol}</td></tr>`).join("");
+  h += block("РАЗДЕЛКА КРОМОК (С17, " + C17.gost + ")",
+    `<table class="tbl"><tr><th>S, мм</th><th>b (зазор)</th><th>c (притупление)</th><th>e (ширина шва)</th><th>g (усиление)</th></tr>${rows}</table>
+     <div class="note">${esc(C17.noteRad)}. Угол скоса кромок — ${C17.angle}.</div>`);
+  h += block("СВАРОЧНЫЕ МАТЕРИАЛЫ И РЕЖИМЫ",
+    `<div class="txt"><b>Материалы:</b> ${esc(st.weld)}<br>
+     <b>Основание:</b> ${esc(st.base)}<br>
+     <b>Подогрев:</b> ${esc(st.preheat)}<br>
+     <b>Способ сварки:</b> ${esc(method)} — ${row && !row.methods.includes(method) ? "<b style='color:#8c1d1d'>не допускается для данной толщины по ГОСТ 16037-80!</b>" : "допускается для данной толщины"}</div>`);
+  h += block("ПОСЛЕДОВАТЕЛЬНОСТЬ ОПЕРАЦИЙ", `<ul class="plain">
+     <li>Сборка стыка с зазором по таблице выше; прихватки теми же материалами.</li>
+     <li>Сварка корня шва (свободно формируемый корень), затем заполнение разделки послойно.</li>
+     <li>Зачистка шва от шлака и брызг после каждого слоя.</li>
+     <li>Маркирование (клеймение) шва — клеймо сварщика.</li></ul>`);
+  h += block("НОРМЫ ПРИЁМКИ", `<div class="txt">СП 70.13330.2012, ГОСТ 32569-2013 и требования проекта. Нормы НК — по картам контроля настоящего комплекта.</div>`);
+  h += signRow("dev");
+  return h + cardEnd();
+}
+
+// ---------- карта ВИК ----------
+function buildVIK(d, s, method, cat) {
+  const shif = "GC-ТК-ВИК-005";
+  let h = cardStart("Операционная технологическая карта визуального и измерительного контроля сварных соединений", shif);
+  h += kvTable([
+    ["Наименование предприятия", esc(ORG.enterprise)],
+    ["Наименование объекта", esc($("objname").value)],
+    ["Нормативные документы", "РД 03-606-03; ГОСТ 16037-80"],
+    ["Объект контроля", `Номинальная толщина стенки, мм: <b>${esc(s)}</b><br>Номинальный диаметр, мм: <b>${esc(d)}</b><br>Способ сварки: <b>${esc(method)}</b><br>Тип сварного соединения: <b>С17 по ГОСТ 16037-80</b>`],
+  ]);
+  const rows = C17.rows.map(r =>
+    `<tr><td>${r.s}</td><td>${r.b} ${r.bTol}</td><td>${r.c} ${r.cTol}</td><td>${C17.e} ${C17.eTol}</td><td>${C17.g} ${C17.gTol}</td></tr>`).join("");
+  h += block("РАЗМЕРЫ РАЗДЕЛКИ (КОНТРОЛИРУЕМЫЕ)",
+    `<table class="tbl"><tr><th>S = S1</th><th>b</th><th>c</th><th>e</th><th>g</th></tr>${rows}</table>
+     <div class="note">${esc(C17.noteRad)}</div>`);
+  h += kvTable([
+    ["Требования к освещённости", "Не менее 500 люкс по РД 03-606-03"],
+    ["Требования к шероховатости поверхности", "Шероховатость поверхности не более Ra 12,5 (Rz 80) по РД 03-606-03"],
+    ["Подготовка поверхности объекта контроля", "Поверхность объекта контроля должна быть зачищена от продуктов коррозии, окалины, изоляции, грязи, краски, масла, шлака, брызг расплавленного металла и других загрязнений, препятствующих проведению контроля, на ширину не менее 20 мм в обе стороны от шва."],
+    ["Требования к месту производства работ", "Должно быть обеспечено удобство подхода специалистов, выполняющих контроль; созданы условия для безопасного производства работ (леса, ограждения, подмостки, люльки, передвижные вышки и др.), обеспечена возможность подключения ламп местного освещения напряжением 12 В. Обзор: поверхность рассматривается под углом более 30° к плоскости объекта контроля и с расстояния до 600 мм."],
+  ]);
+  h += block("ПРИ ВИЗУАЛЬНОМ КОНТРОЛЕ ПРОВЕРИТЬ", `<ul class="plain">
+    <li>отсутствие (наличие) поверхностных трещин всех видов и направлений;</li>
+    <li>отсутствие (наличие) дефектов: пор, включений, скоплений пор и включений, отслоений, прожогов, свищей, наплывов, усадочных раковин, подрезов, непроваров, брызг расплавленного металла, западаний между валиками, грубой чешуйчатости, мест касания сварочной дугой основного материала;</li>
+    <li>качество зачистки металла в местах приварки временных технологических креплений, гребёнок индуктора и бобышек крепления термопар;</li>
+    <li>качество зачистки поверхности сварного соединения под последующий НК (если предусмотрен ПТД);</li>
+    <li>наличие маркировки (клеймения) шва и правильность её выполнения.</li></ul>`);
+  h += block("ПРИ ИНСТРУМЕНТАЛЬНОМ КОНТРОЛЕ ИЗМЕРИТЬ", `<ul class="plain">
+    <li>размеры поверхностных дефектов (поры, включения и др.), выявленных при визуальном контроле;</li>
+    <li>высоту и ширину шва, вогнутость и выпуклость обратной стороны шва (при доступности);</li>
+    <li>высоту (глубину) западаний между валиками и чешуйчатости поверхности шва;</li>
+    <li>подрезы (глубину и длину) основного металла;</li>
+    <li>отсутствие непроваров (кроме конструктивных) с наружной и внутренней стороны шва;</li>
+    <li>отсутствие переломов осей сваренных цилиндрических элементов.</li></ul>`);
+  h += block("СРЕДСТВА ИЗМЕРЕНИЙ", `<div class="txt">Набор ВИК, приспособление для измерения глубины подрезов индикаторного типа, шаблон универсальный типа УШС или WG, переносной светильник, образцы шероховатости по ГОСТ 9378, рулетка, люксметр, лупа 4-7х увеличения, лупа измерительная ЛИ-3-10х по ГОСТ 25706-83. При измерениях использовать исправные и поверенные средства измерений.</div>`);
+  h += block("", `<table class="tbl">
+    <tr><th>Контролируемый параметр</th><th>Обозн. на рис. 1</th><th>Средства измерений</th><th>Требования к проведению измерений</th></tr>
+    <tr><td>1. Ширина шва</td><td>e</td><td>Штангенциркуль, шаблон УШС/WG</td><td>В местах наибольшей и наименьшей ширины, но не менее чем в 2 точках по длине шва</td></tr>
+    <tr><td>2. Высота шва</td><td>g</td><td>Шаблон УШС/WG</td><td>В 2-3 местах в зоне максимальной величины</td></tr>
+    <tr><td>3. Глубина подреза (неполного заполнения разделки)</td><td>b, b1</td><td>Штангенциркуль, приспособление для измерения глубины подрезов</td><td>Измерению подлежит каждый подрез</td></tr>
+    <tr><td>4. Чешуйчатость шва</td><td>—</td><td>Штангенциркуль, шаблон УШС/WG</td><td>Не менее чем в 4 точках по длине шва</td></tr>
+    <tr><td>5. Размеры одиночных несплошностей</td><td>dg, lg, bg</td><td>Лупа измерительная</td><td>Измерению подлежит каждая несплошность</td></tr>
+    <tr><td>6. Трещины</td><td>—</td><td>Штангенциркуль</td><td>Измерению подлежит каждая трещина</td></tr>
+    <tr><td>7. Смещение кромок</td><td>—</td><td>Шаблон УШС/WG</td><td>В местах, вызывающих сомнение по результатам ВИК</td></tr></table>`);
+  h += block("НОРМЫ ОЦЕНКИ КАЧЕСТВА", `<ul class="plain">
+    <li>а) Трещины в шве, в зоне термического влияния и в основном металле не допускаются;</li>
+    <li>б) Поверхность шва должна быть мелкочешуйчатой; ноздреватость, свищи, скопления пор, прожоги, незаплавленные кратеры, наплывы в местах перехода шва к основному металлу не допускаются; поры и включения — по нормам таблиц проекта/СНиП 3.05.05-84;</li>
+    <li>в) Переход от наплавленного металла к основному — плавный. Подрезы допускаются глубиной не более 10% толщины стенки, но не более 0,5 мм; общая протяжённость подреза — не более 30% длины шва. Для трубопроводов свыше 10 МПа подрезы не допускаются;</li>
+    <li>г) Форма и размеры швов должны соответствовать ГОСТ 16037-80 и требованиям чертежа;</li>
+    <li>д) Отклонения от прямолинейности сваренных встык труб: не более 1,5 мм — I категории, не более 2,5 мм — II-IV категории (измерение в трёх равномерно расположенных по периметру местах на расстоянии 200 мм в обе стороны от оси стыка);</li>
+    <li>е) Смещение кромок — не более 20% толщины стенки. При превышении норм в а), д), е) стык считается негодным и подлежит вырезке.</li></ul>`);
+  h += signRow("single");
+  return h + cardEnd();
+}
+
+// ---------- карта РК ----------
+function buildRK(cat) {
+  const shif = "GC-ТК-РК-001-ТК";
+  let h = cardStart("Карта контроля — Радиографический контроль", shif);
+  h += kvTable([
+    ["Объект", esc($("objname").value) + `. Стыковое соединение С17 по ГОСТ 16037-80, способ сварки: ${esc($("method").value)}`],
+    ["Документ-основание", `ПТД/проект, ${C17.gost}`],
+  ]);
+  h += block("", kvTable([
+    ["1. Методика и требования к контролю", "ГОСТ 7512-82"],
+    ["", "Нормы приёмки: СНиП 3.05.05-84, ГОСТ 32569-2013 и требования проекта"],
+    ["2. Объём контроля", esc(INSPECTION.rad.volumes[cat]) + " (" + esc(cat) + " категория)"],
+    ["3. Время проведения", "не ранее остывания сварного соединения до температуры окружающей среды"],
+    ["4. Средства контроля", "Рентгеновский аппарат (источник ИИ), комплект эталонов чувствительности по ГОСТ 7512-82; класс чувствительности — не ниже 2 по таблице проекта"],
+    ["5. Оформление результатов", "Протокол РК, рентгенограммы; заключение — «годен / брак» с указанием норм п. 1"],
+  ]));
+  h += signRow("dev");
+  return h + cardEnd();
+}
+
+// ---------- карта УК(Р) / УЗК ----------
+function buildUT(d, s, cat) {
+  const shif = "GC-ТК-УК(Р)-004";
+  const thin = parseFloat(s) <= 10;
+  const notchH = thin ? "1,0" : "2,0";
+  const s2 = thin ? "1,6" : "2,0";
+  let h = cardStart("Операционная технологическая карта ультразвукового контроля сварных соединений", shif);
+  h += kvTable([
+    ["Объект строительства", esc($("objname").value)],
+    ["Нормативные документы", "ГОСТ Р 55724-2013, СТО-СА-03-005-2010"],
+    ["Объект контроля", `труба + труба; номинальная толщина стенки, мм: <b>${esc(s)}</b>; тип соединения: <b>С17, ${esc($("method").value)}</b>`],
+    ["Дефектоскоп", `Ультразвуковой дефектоскоп УИУ «СКАНЕР» (з.№2363) — редактируемо в rules.js`],
+  ]);
+  h += block("ПАРАМЕТРЫ КОНТРОЛЯ", `<table class="tbl">
+    <tr><th>Рабочая частота f, МГц</th><th>Угол призмы, град</th><th>Угол ввода, град</th><th>Зарубка b×h, мм</th><th>S, мм²</th><th>Чувствительность</th><th>Скорость сканирования, мм/с, не более</th></tr>
+    <tr><td>2,5; 5,0</td><td>50</td><td>70</td><td>2,0 × ${notchH}</td><td>${s2}</td><td>+6 дБ (поисковая)</td><td>100</td></tr></table>
+    <div class="note">Параметры приведены для стенок до 10,0 мм и 11,0-20,0 мм по образцу карты. Для ${esc(s)} мм: зарубка h = ${notchH} мм, условная площадь ${s2} мм².</div>`);
+  h += block("ПОДГОТОВКА К КОНТРОЛЮ", `<table class="tbl">
+    <tr><th>Операция</th><th>Содержание</th></tr>
+    <tr><td>Проверка дефектоскопа</td><td>подключить преобразователь; включить прибор; проверить зарядку источника питания; выбрать программу настройки; проверить программу настройки на СОП соответствующей толщины; при необходимости произвести настройку.</td></tr>
+    <tr><td>Контроль подготовки околошовной зоны и разметка</td><td>проверить наличие маркировки сварного шва; проверить очистку околошовной зоны с обеих сторон усиления от грязи, брызг металла, ржавчины (ширина зоны не менее 2,5S + 40 мм с каждой стороны усиления); шероховатость не ниже Rz 40 мкм; отметить точку начала сканирования; наложить мерный пояс; нанести контактную смазку.</td></tr></table>`);
+  h += block("ПРОВЕДЕНИЕ КОНТРОЛЯ", `<table class="tbl">
+    <tr><th>Операция</th><th>Содержание</th></tr>
+    <tr><td>Установка поисковой чувствительности</td><td>увеличить уровень сигнала от зарубки СОПа на 6 дБ.</td></tr>
+    <tr><td>Сканирование</td><td>возвратно-поступательное перемещение преобразователя вдоль шва согласно схеме; следить за акустическим контактом; сканирование с обеих сторон усиления шва; периодическая проверка настройки по СОП.</td></tr>
+    <tr><td>Локализация дефекта</td><td>признак обнаружения — срабатывание АСД и эхо-сигнал в пределах строба; зафиксировать преобразователь в положении максимального эхо-сигнала.</td></tr>
+    <tr><td>Измерение характеристик и оценка</td><td>измерить амплитуду эхо-сигнала, глубину залегания, условную протяжённость, расстояние между дефектами; оценить по протяжённости и амплитуде; отметить недопустимые дефекты на шве.</td></tr></table>`);
+  h += block("КЛАССИФИКАЦИЯ ДЕФЕКТОВ И БРАКОВОЧНЫЕ ПРИЗНАКИ", `<table class="tbl">
+    <tr><th>Вид дефекта</th><th>Обозн.</th><th>Классификационные признаки (${esc(s)} мм)</th><th>Не допускается если (любая из характеристик)</th></tr>
+    <tr><td>Непротяжённые</td><td>А</td><td>S ≤ ${s2} мм²</td><td>не более 2 на 100 мм шва</td></tr>
+    <tr><td>Протяжённые</td><td>Е</td><td>не допускаются</td><td>на 0,5 от эхосигнала искусственного отражателя</td></tr></table>`);
+  h += block("ОПИСАНИЕ ВЫЯВЛЕННЫХ ДЕФЕКТОВ", `<div class="txt">Каждый дефект описывается отдельно: <b>А-дефект</b> — амплитуда и условная протяжённость не более допустимых; <b>Д-дефект</b> — амплитуда превышает допустимое значение; <b>Б-дефект</b> — условная протяжённость превышает допустимую; <b>В-группа</b> — дефекты, отстоящие друг от друга менее ΔL0; <b>Т-дефекты</b> — обнаруживаются при расположении преобразователя под углом к оси шва. Примеры: <b>АГ-5</b> — одиночный дефект, амплитуда меньше эхосигнала от зарубки, глубина 5 мм; <b>ДЕ-8-65</b> — протяжённый дефект, амплитуда превышает зарубку, глубина 8 мм, условная протяжённость 65 мм; <b>ДВ-7-15</b> — скопление дефектов с пересекающимися огибающими.</div>
+    <div class="note">Результаты фиксируются в журнале контроля и заключении; при необходимости прилагается дефектограмма.</div>`);
+  h += signRow("dev");
+  return h + cardEnd();
+}
+
+// ---------- карта ПВК ----------
+function buildPT(s, cat) {
+  const shif = "GC-ТК-ПВК-002";
+  let h = cardStart("Операционная технологическая карта капиллярного (ЦД) контроля технологических трубопроводов", shif);
+  h += kvTable([
+    ["Наименование объекта", esc($("objname").value)],
+    ["Нормативные документы", "ГОСТ 18442-80, СНиП 3.05.05-84, ГОСТ 32569-2013"],
+    ["Материал", `сталь: ${esc($("steel").value)}, толщина ${esc(s)} мм`],
+    ["Оборудование", "Набор ЦД «SHERWIN» (DR-51/60/100)"],
+    ["Объём контроля", esc(INSPECTION.pt.vol)],
+  ]);
+  h += block("ПОСЛЕДОВАТЕЛЬНОСТЬ ОПЕРАЦИЙ", `<ul class="plain">
+    <li>зачистка поверхности шва и околошовной зоны (шероховатость не ниже Rz 40), сушка;</li>
+    <li>нанесение пенетранта, выдержка по инструкции к набору;</li>
+    <li>удаление излишков пенетранта, нанесение проявителя;</li>
+    <li>осмотр с регистрацией индикаций, измерение их размеров;</li>
+    <li>оценка по нормам п. 1, оформление заключения «годен / брак».</li></ul>`);
+  h += block("", `<div class="txt" style="font-weight:bold;margin-top:6px">Утверждены для производства работ.</div>`);
+  h += signRow("check");
+  return h + cardEnd();
+}
+
+// ---------- карта испытаний ----------
+function buildMech(cat) {
+  const shif = "GC-ТК-ИСП-001-ТК";
+  let h = cardStart("Карта контроля — Механические испытания", shif);
+  h += kvTable([
+    ["Объект", esc($("objname").value)],
+    ["Документ-основание", `ПТД/проект, ${C17.gost}`],
+    ["1. Методика", "ГОСТ 6996-66 — механические испытания сварных соединений"],
+    ["2. Объём", esc(INSPECTION.mech.vol)],
+    ["3. Виды испытаний", "растяжение, изгиб (при толщине по ПТД), металлография шва (по требованию проекта)"],
+    ["4. Оформление", "протокол испытаний, журнал"],
+  ]);
+  h += signRow("dev");
+  return h + cardEnd();
+}
+
+// ---------- запуск ----------
+$("go").addEventListener("click", () => {
+  const d = parseFloat($("d").value), s = parseFloat($("s").value);
+  const steel = $("steel").value, method = $("method").value, cat = $("cat").value;
+  let warns = [];
+  if (s < C17.sRange[0] || s > C17.sRange[1]) warns.push(`Толщина ${s} мм вне диапазона С17 (3-20 мм).`);
+  if (d < C17.minD) warns.push(`Диаметр ${d} мм меньше минимального для С17 (${C17.minD} мм).`);
+  const row = rowForS(s);
+  if (!row) warns.push(C17.gap15 + ".");
+  else if (!row.methods.includes(method)) warns.push(`Способ ${method} не допускается для S=${s} мм по таблице 7 (${row.methods.join(", ")}).`);
+  $("warn").innerHTML = warns.join("<br>");
+  const out = [
+    buildWeld(d, s, steel, method, cat),
+    buildVIK(d, s, method, cat),
+    buildRK(cat),
+    buildUT(d, s, cat),
+    buildPT(s, cat),
+    buildMech(cat),
+  ].join("");
+  $("output").innerHTML = `<div class="panel" style="text-align:right"><button class="btn" onclick="window.print()">Печать / PDF — весь комплект</button></div>` + out;
+});
+</script>
+</body>
+</html>
